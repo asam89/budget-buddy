@@ -12,6 +12,7 @@ A locally-hosted personal finance dashboard. All financial data stays on your ma
 - **Auto-tagging rules** — assign transactions to entities automatically based on account, name, or merchant
 - **Spending analytics** with category breakdowns, monthly trends, budget-vs-actual, and per-entity breakdowns
 - **Everyday spending** — quick add from any device (a phone-friendly `/add` page), receipt photos/PDFs read by your AI model, and an API-token inbox so tools like Muse or an iPhone Apple Pay automation can send spending for review ([docs/INGEST.md](docs/INGEST.md))
+- **Tell Budget Buddy** — update bills in a sentence ("enbridge is 66.08 and elexicon is 120.01"): typed, dictated on your phone, or via Siri. Previews before saving; reads simple sentences without AI and uses your local model only when needed
 - **Net worth balance sheet** — track assets (homes, businesses, investments, vehicles, cash) and liabilities (mortgages, loans, credit) with a total net-worth headline, per-class and per-entity breakdowns, and a snapshot-based net-worth trend chart
 - **Local dashboard** accessible from any device on your home network
 - **Auth gate** with bcrypt-hashed passwords and signed session cookies

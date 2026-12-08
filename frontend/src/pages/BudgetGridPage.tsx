@@ -21,6 +21,7 @@ import {
 } from "../api/client";
 import ExcelImportModal from "../components/budget/ExcelImportModal";
 import BudgetBreakdownModal from "../components/budget/BudgetBreakdownModal";
+import TellBox from "../components/TellBox";
 import { varianceColor } from "../lib/varianceColor";
 import EditableAmountCell from "../components/budget/EditableAmountCell";
 import EditableNoteCell from "../components/budget/EditableNoteCell";
@@ -482,6 +483,15 @@ export default function BudgetGridPage({ kind, title, budgetLabel, actualLabel }
           </button>
         </div>
       )}
+
+      <TellBox
+        yearMonth={ym(year, monthIdx)}
+        entityId={entityId}
+        onApplied={() => {
+          load();
+          refreshTotals();
+        }}
+      />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <button

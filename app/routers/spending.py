@@ -105,20 +105,22 @@ def _iso(dt: Optional[datetime]) -> Optional[str]:
 def list_tokens(db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
     rows = db.query(ApiToken).order_by(ApiToken.created_at.desc()).all()
     return [{"id": t.id, "name": t.name, "prefix": t.prefix, "created_at": _iso(t.created_at),
-             "last_used_at": _iso(t.last_used_at), "revoked": t.revoked_at is not None} for t in rows]
+             "last_used_at": _iso(t.last_used_at), "revoked": t.revoked_at is not None,
+             "scopes": t.scopes or "spending"} for t in rows]
 
 
 class TokenCreate(BaseModel):
     name: str
+    allow_budget_updates: bool = False
 
 
 @router.post("/tokens", status_code=201)
 def new_token(data: TokenCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     try:
-        raw, row = create_api_token(db, data.name, admin.id)
+        raw, row = create_api_token(db, data.name, admin.id, allow_budget=data.allow_budget_updates)
     except SpendingError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return {"id": row.id, "name": row.name, "token": raw}
+    return {"id": row.id, "name": row.name, "token": raw, "scopes": row.scopes}
 
 
 @router.delete("/tokens/{token_id}", status_code=204)
