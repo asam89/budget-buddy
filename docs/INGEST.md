@@ -1,5 +1,8 @@
 # Sending spending into Budget Buddy
 
+> Also see **Tell Budget Buddy** at the end: update bill amounts in a sentence
+> ("enbridge is 66.08 and elexicon is 120.01"), typed, dictated, or by Siri.
+
 Three ways to record everyday spending (leisure, cash, odds and ends):
 
 | Way | Best for | Lands as |
@@ -137,3 +140,55 @@ look for the automation trigger that runs "when I tap a card in Wallet".
 Any tool that can make an HTTP request works the same way: parse the email or
 receipt, then POST the fields above. Use the email's message ID as
 `external_id`, so re-running the job never creates duplicates.
+
+
+## 4. Tell Budget Buddy (sentences, dictation and Siri)
+
+Type a sentence in the **Tell Budget Buddy** box at the top of the Income and
+Expenses pages, or under the form on the `/add` phone page:
+
+> enbridge is 66.08 and elexicon is 120.01
+
+Budget Buddy matches each name to your lines (typos are fine: "elexicon" finds
+"Elexicon Energy"). It shows each change, current value → new value, for the
+month on screen. Fix any line or amount, then tap **Apply**. Nothing is saved
+before that.
+
+- Amounts become the line's **actual** for the month. Say "budget" ("set
+  enbridge budget to 70") to change the budget instead.
+- Month words work: "enbridge was 80 last month", "elexicon 99 for march".
+- A line owned by a business is recorded under that business; a shared line
+  under the business on screen (or your default).
+- Simple sentences are read directly, with no AI. For anything the rules can't
+  match, your AI provider is asked to map it onto your lines. With Ollama this
+  stays on the Mac mini.
+- **On a phone:** open the `/add` page and tap the microphone on the keyboard
+  to dictate.
+
+### Siri: "Hey Siri, Tell Budget Buddy"
+
+Siri (on iPhone or Mac) can send the sentence for you and confirm before
+saving. This needs a token that is allowed to change budget amounts, which is
+off by default.
+
+1. Settings → **Connected tools**: name it "Siri", tick **Allow budget updates
+   (Siri)**, and create it. Copy the token.
+2. In the **Shortcuts** app, create a shortcut named **Tell Budget Buddy**:
+   1. **Dictate Text** (or **Ask for Input** to type).
+   2. **Get Contents of URL**: `https://<your-budget-buddy>/api/ingest/tell`,
+      Method **POST**, Header `Authorization` = `Bearer bb_…`, Request Body
+      **JSON**: `text` = *Dictated Text*, `apply` = **false** (Boolean).
+   3. **Get Dictionary Value** `summary` from the result, then **Ask for Input**
+      or **Choose from Menu** with the summary and "Save" / "Cancel".
+   4. On "Save": the same **Get Contents of URL** again, with `apply` =
+      **true**. Then **Show Result** with its `summary`.
+3. Say "Hey Siri, Tell Budget Buddy", then "enbridge is 66.08 and elexicon is
+   120.01". Siri reads back e.g. *Enbridge Gas Dec actual: $61.00 → $66.08;
+   Elexicon Energy Dec actual: — → $120.01*, and saves when you confirm.
+
+The Mac and the phone must be able to reach Budget Buddy (e.g. Tailscale).
+
+`POST /api/ingest/tell` request: `{"text": "...", "apply": false, "year_month": "2026-12"}`
+(`year_month` is optional; month words in the text win). The response has
+`summary`, `matched`, `unmatched`, `proposals` and, when `apply` is true,
+`applied`. A token without budget permission gets `403`.

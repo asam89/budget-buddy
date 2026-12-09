@@ -8,6 +8,7 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "ne
 export default function ApiTokensSection() {
   const [rows, setRows] = useState<ApiTokenRow[]>([]);
   const [name, setName] = useState("");
+  const [allowBudget, setAllowBudget] = useState(false);
   const [fresh, setFresh] = useState<{ name: string; token: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,9 +21,10 @@ export default function ApiTokensSection() {
   const create = async () => {
     setError(null);
     try {
-      const t = await createApiToken(name);
+      const t = await createApiToken(name, allowBudget);
       setFresh({ name: t.name, token: t.token });
       setName("");
+      setAllowBudget(false);
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't create token");
@@ -56,6 +58,11 @@ export default function ApiTokensSection() {
         <div className="flex items-center gap-2 flex-wrap">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, e.g. Muse or iPhone"
             className="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm w-64" />
+          <label className="flex items-center gap-2 text-sm text-gray-300"
+            title="Lets this token set monthly bill amounts from a sentence (for Siri / Shortcuts). Off by default.">
+            <input type="checkbox" checked={allowBudget} onChange={(e) => setAllowBudget(e.target.checked)} />
+            Allow budget updates (Siri)
+          </label>
           <button onClick={create} disabled={!name.trim()}
             className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white px-3 py-2 rounded-lg text-sm">
             <KeyRound size={15} /> Create token
@@ -94,7 +101,12 @@ export default function ApiTokensSection() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} className="border-b border-gray-700/50">
-                  <td className="py-2 pr-3">{r.name}</td>
+                  <td className="py-2 pr-3">
+                    {r.name}
+                    {r.scopes.includes("budget") && (
+                      <span className="ml-2 text-[10px] uppercase tracking-wide text-amber-300 border border-amber-700 rounded px-1 py-0.5">budget updates</span>
+                    )}
+                  </td>
                   <td className="py-2 pr-3 font-mono text-xs text-gray-400">{r.prefix}…</td>
                   <td className="py-2 pr-3 text-gray-400">{r.revoked ? <span className="text-amber-400">Revoked</span> : when(r.last_used_at)}</td>
                   <td className="py-2 text-right">

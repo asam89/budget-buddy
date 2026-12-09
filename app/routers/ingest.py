@@ -15,8 +15,11 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import ApiToken
+from app.services import assistant
+from app.services.ai_parser import _get_llm_provider
 from app.services.spending import (
     SpendingError, check_api_token, find_category, find_entity, record_spending, store_receipt,
+    token_has_scope,
 )
 
 router = APIRouter(prefix="/api/ingest", tags=["ingest"])
@@ -79,3 +82,42 @@ def ingest_spending(data: IngestSpending, db: Session = Depends(get_db),
                   else "this receipt was already recorded")
     return {"id": txn.id, "status": txn.review_status, "duplicate": not created, "duplicate_reason": reason,
             "category_matched": cat.name if cat else None, "business_matched": ent.name if ent else None}
+
+
+class IngestTell(BaseModel):
+    text: str
+    apply: bool = False            # False: just say what would change. True: save it.
+    year_month: Optional[str] = None
+
+
+def _money(v: Optional[float]) -> str:
+    return "—" if v is None else f"${v:,.2f}"
+
+
+@router.post("/tell")
+def ingest_tell(data: IngestTell, db: Session = Depends(get_db), token: ApiToken = Depends(require_api_token)):
+    """Tell Budget Buddy for voice assistants (Siri, Shortcuts).
+
+    Call once with apply=false to get a summary to confirm, then again with
+    apply=true. Needs a token with "Allow budget updates" turned on.
+    """
+    if not token_has_scope(token, "budget"):
+        raise HTTPException(status_code=403, detail="This token can't update budget amounts. "
+                            "Create one with 'Allow budget updates' in Settings.")
+    res = assistant.parse(db, data.text, year_month=data.year_month, provider=_get_llm_provider(db))
+    ready = [p for p in res.proposals if p.category_id]
+    unmatched = [p.text for p in res.proposals if not p.category_id] + res.unparsed
+    month = lambda ym: __import__("calendar").month_abbr[int(ym[5:7])]  # noqa: E731
+    lines = [f"{p.line} {month(p.year_month)} {'budget' if p.field == 'expected' else 'actual'}: "
+             f"{_money(p.current)} → {_money(p.amount)}" for p in ready]
+    summary = "; ".join(lines) if lines else "Nothing I could match."
+    if unmatched:
+        summary += f" Couldn't match: {', '.join(dict.fromkeys(unmatched))}."
+    applied = None
+    if data.apply and ready:
+        applied = assistant.apply(db, [{"category_id": p.category_id, "year_month": p.year_month,
+                                        "amount": p.amount, "field": p.field, "entity_id": p.entity_id}
+                                       for p in ready])
+        summary = "Saved. " + summary
+    return {"summary": summary, "applied": applied, "matched": len(ready), "unmatched": unmatched,
+            "proposals": res.to_dict()["proposals"], "warnings": res.warnings}

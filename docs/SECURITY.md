@@ -111,7 +111,10 @@ Tested in `tests/test_accounts.py`.
 - **Connected tools** (`/api/ingest/spending`) authenticate with an API token
   (`Authorization: Bearer bb_…`) instead of a login. A token can only add
   spending, which waits on the Review page; it can't read data or change
-  anything else. Tokens are random, stored only as SHA-256 hashes, shown once,
+  anything else. A token created with **Allow budget updates** (off by
+  default, labelled in Settings) can also set monthly actuals and budgets from
+  a sentence via `/api/ingest/tell`, which is meant for Siri. That call
+  previews first and saves only with `apply: true`. Tokens are random, stored only as SHA-256 hashes, shown once,
   and revocable, and the last-used time is shown in Settings
   (`tests/test_spending.py`).
 - **Receipt uploads** are limited to 10 MB. The file type is checked from the

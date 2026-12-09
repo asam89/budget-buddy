@@ -894,7 +894,7 @@ export interface ReceiptDraft {
   warnings: string[];
   already_saved_transaction_id: number | null;
 }
-export interface ApiTokenRow { id: number; name: string; prefix: string; created_at: string | null; last_used_at: string | null; revoked: boolean }
+export interface ApiTokenRow { id: number; name: string; prefix: string; created_at: string | null; last_used_at: string | null; revoked: boolean; scopes: string }
 export const getSpendingOptions = () => request<SpendingOptions>("/spending/options");
 export const addSpending = (data: SpendingInput) =>
   request<SpendingSaved>("/spending", { method: "POST", body: JSON.stringify(data) });
@@ -905,6 +905,34 @@ export const scanReceipt = (file: File) => {
 };
 export const receiptUrl = (id: number) => `${BASE}/spending/receipts/${id}`;
 export const listApiTokens = () => request<ApiTokenRow[]>("/spending/tokens");
-export const createApiToken = (name: string) =>
-  request<{ id: number; name: string; token: string }>("/spending/tokens", { method: "POST", body: JSON.stringify({ name }) });
+export const createApiToken = (name: string, allow_budget_updates = false) =>
+  request<{ id: number; name: string; token: string; scopes: string }>("/spending/tokens", {
+    method: "POST", body: JSON.stringify({ name, allow_budget_updates }),
+  });
 export const revokeApiToken = (id: number) => request<Record<string, never>>(`/spending/tokens/${id}`, { method: "DELETE" });
+
+
+// Tell Budget Buddy: sentence -> proposed changes -> apply
+export interface TellProposal {
+  text: string;
+  amount: number;
+  field: "actual" | "expected";
+  year_month: string;
+  category_id: number | null;
+  line: string | null;
+  kind: string | null;
+  entity_id: number | null;
+  entity: string | null;
+  current: number | null;
+  confidence: number;
+  source: "rules" | "ai";
+  note: string | null;
+}
+export interface TellParse { proposals: TellProposal[]; unparsed: string[]; used_ai: boolean; warnings: string[] }
+export interface TellChange { category_id: number; year_month: string; amount: number; field: string; entity_id: number | null }
+export const parseTell = (text: string, year_month?: string, entity_id?: number | null) =>
+  request<TellParse>("/assistant/parse", { method: "POST", body: JSON.stringify({ text, year_month, entity_id }) });
+export const applyTell = (changes: TellChange[]) =>
+  request<{ actuals_written: number; budgets_written: number }>("/assistant/apply", {
+    method: "POST", body: JSON.stringify({ changes }),
+  });

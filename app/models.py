@@ -423,6 +423,9 @@ class ApiToken(Base):
     name = Column(String, nullable=False)
     token_hash = Column(String, unique=True, nullable=False)
     prefix = Column(String, nullable=False)  # first characters, to recognise it in the list
+    # "spending" = add spending for review. "budget" also allows Tell Budget Buddy
+    # to set monthly actuals/budgets (used by Siri / Shortcuts, with confirmation).
+    scopes = Column(String, nullable=False, default="spending")
     created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     last_used_at = Column(DateTime, nullable=True)

@@ -373,12 +373,13 @@ def _token_hash(raw: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def create_api_token(db: Session, name: str, created_by: int) -> tuple[str, ApiToken]:
+def create_api_token(db: Session, name: str, created_by: int, allow_budget: bool = False) -> tuple[str, ApiToken]:
     label = (name or "").strip()[:80]
     if not label:
         raise SpendingError("Give the token a name, e.g. 'Muse' or 'iPhone Shortcut'")
     raw = TOKEN_PREFIX + secrets.token_urlsafe(32)
-    row = ApiToken(name=label, token_hash=_token_hash(raw), prefix=raw[:10], created_by=created_by)
+    row = ApiToken(name=label, token_hash=_token_hash(raw), prefix=raw[:10], created_by=created_by,
+                   scopes="spending,budget" if allow_budget else "spending")
     db.add(row)
     db.commit()
     db.refresh(row)
@@ -394,3 +395,7 @@ def check_api_token(db: Session, raw: str) -> Optional[ApiToken]:
         row.last_used_at = datetime.utcnow()
         db.commit()
     return row
+
+
+def token_has_scope(token: ApiToken, scope: str) -> bool:
+    return scope in (token.scopes or "spending").split(",")
